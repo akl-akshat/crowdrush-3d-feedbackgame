@@ -63,6 +63,54 @@ const player = new THREE.Mesh(playerGeometry, playerMaterial);
 player.position.y = 0.5;
 scene.add(player);
 
+// ===== Enemies (Zombies) =====
+const zombies = [];
+const zombieGeometry = new THREE.BoxGeometry(1, 1, 1);
+const zombieMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+
+function spawnZombie() {
+  const zombie = new THREE.Mesh(zombieGeometry, zombieMaterial);
+
+  const zombieHalfSize = 0.5; // since box is 1 unit wide
+
+  const minX = -boundaryLimit + zombieHalfSize;
+  const maxX = boundaryLimit - zombieHalfSize;
+
+  const randomX = Math.random() * (maxX - minX) + minX;
+
+  zombie.position.set(
+    randomX,
+    0.5,
+    player.position.z - 50
+  );
+
+  scene.add(zombie);
+  zombies.push(zombie);
+}
+
+
+// spawn every 1.5 seconds
+setInterval(spawnZombie, 1500);
+
+// ===== Bullets =====
+const bullets = [];
+const bulletGeometry = new THREE.SphereGeometry(0.2, 8, 8);
+const bulletMaterial = new THREE.MeshStandardMaterial({ color: 0xffff00 });
+
+function shootBullet() {
+  const bullet = new THREE.Mesh(bulletGeometry, bulletMaterial);
+  bullet.position.set(
+    player.position.x,
+    player.position.y,
+    player.position.z - 1
+  );
+  scene.add(bullet);
+  bullets.push(bullet);
+}
+
+// auto fire every 300ms
+setInterval(shootBullet, 300);
+
 // Camera
 camera.position.set(0, 5, 10);
 camera.lookAt(player.position);
@@ -109,6 +157,42 @@ function animate() {
     -boundaryLimit,
     Math.min(boundaryLimit, player.position.x)
   );
+  // Move zombies toward player
+zombies.forEach((zombie, zi) => {
+  zombie.position.z += 0.05;
+  zombie.position.x = Math.max(
+    -boundaryLimit + 0.5,
+    Math.min(boundaryLimit - 0.5, zombie.position.x)
+  );
+  // if zombie reaches player → game over later
+  if (zombie.position.distanceTo(player.position) < 1) {
+    console.log("Player hit!");
+  }
+});
+
+// Move bullets forward
+bullets.forEach((bullet, bi) => {
+  bullet.position.z -= 0.5;
+
+  // remove far bullets
+  if (bullet.position.z < player.position.z - 100) {
+    scene.remove(bullet);
+    bullets.splice(bi, 1);
+  }
+});
+
+// Bullet-Zombie collision
+bullets.forEach((bullet, bi) => {
+  zombies.forEach((zombie, zi) => {
+    if (bullet.position.distanceTo(zombie.position) < 0.7) {
+      scene.remove(bullet);
+      scene.remove(zombie);
+      bullets.splice(bi, 1);
+      zombies.splice(zi, 1);
+    }
+  });
+});
+
 
   // Camera follow
   camera.position.z = player.position.z + 10;
