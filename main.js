@@ -1,3 +1,10 @@
+
+let playerHealth = 100;
+let score = 0;
+
+const healthEl = document.getElementById("health");
+const scoreEl = document.getElementById("score");
+
 // Scene
 const roadWidth = 20;
 const boundaryLimit = roadWidth / 2 - 1;
@@ -71,22 +78,19 @@ const zombieMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
 function spawnZombie() {
   const zombie = new THREE.Mesh(zombieGeometry, zombieMaterial);
 
-  const zombieHalfSize = 0.5; // since box is 1 unit wide
-
+  const zombieHalfSize = 0.5;
   const minX = -boundaryLimit + zombieHalfSize;
   const maxX = boundaryLimit - zombieHalfSize;
-
   const randomX = Math.random() * (maxX - minX) + minX;
 
-  zombie.position.set(
-    randomX,
-    0.5,
-    player.position.z - 50
-  );
+  zombie.position.set(randomX, 0.5, player.position.z - 50);
+
+  zombie.userData.speed = 0.03 + Math.random() * 0.05; // 👈 different speeds
 
   scene.add(zombie);
   zombies.push(zombie);
 }
+
 
 
 // spawn every 1.5 seconds
@@ -159,16 +163,35 @@ function animate() {
   );
   // Move zombies toward player
 zombies.forEach((zombie, zi) => {
-  zombie.position.z += 0.05;
+  zombie.position.z += zombie.userData.speed;
+
+  // clamp inside rails
   zombie.position.x = Math.max(
     -boundaryLimit + 0.5,
     Math.min(boundaryLimit - 0.5, zombie.position.x)
   );
-  // if zombie reaches player → game over later
+
+  // if zombie hits player
   if (zombie.position.distanceTo(player.position) < 1) {
-    console.log("Player hit!");
+    scene.remove(zombie);
+    zombies.splice(zi, 1);
+
+    playerHealth -= 10;
+    healthEl.textContent = playerHealth;
+
+    // hit flash effect
+    player.material.color.set(0xffffff);
+    setTimeout(() => {
+      player.material.color.set(0xff0000);
+    }, 100);
+
+    if (playerHealth <= 0) {
+      alert("Game Over! Score: " + score);
+      window.location.reload();
+    }
   }
 });
+
 
 // Move bullets forward
 bullets.forEach((bullet, bi) => {
@@ -189,6 +212,9 @@ bullets.forEach((bullet, bi) => {
       scene.remove(zombie);
       bullets.splice(bi, 1);
       zombies.splice(zi, 1);
+
+      score += 1;
+      scoreEl.textContent = score;
     }
   });
 });
